@@ -73,3 +73,45 @@ check_type test.wasm application/wasm
 check_type test.pdf application/pdf
 check_type test.png image/png
 check_type test.unknown application/octet-stream
+
+# Directory requests use the default document, preserving HTML rendering.
+mkdir -p content/docs/nested content/empty content/hidden
+printf '%s' '<h1>Root fallback</h1>' > content/index.htm
+printf '%s' '<h1>Root preferred</h1>' > content/index.html
+printf '%s' '<h1>Docs preferred</h1>' > content/docs/index.html
+printf '%s' '<h1>Docs fallback</h1>' > content/docs/index.htm
+printf '%s' '<h1>Nested fallback</h1>' > content/docs/nested/index.htm
+printf '%s' '<h1>Hidden</h1>' > content/hidden/index.html
+# A directory with a root-prefix name must not be accessible via traversal.
+mkdir -p content-sibling
+printf '%s' '<h1>Outside content root</h1>' > content-sibling/index.html
+
+check_index() {
+    local path="$1" file="$2" actual
+    actual="$(curl --silent --show-error --fail --noproxy '*' --max-time 5 \
+        --output response.bin --write-out '%{content_type}' "$url$path")"
+    [[ "${actual%%;*}" == 'text/html' ]]
+    cmp "$file" response.bin
+    echo "PASS: $path resolves to $file"
+}
+
+check_status() {
+    local path="$1" expected="$2" actual
+    actual="$(curl --silent --show-error --noproxy '*' --max-time 5 --path-as-is \
+        --output response.bin --write-out '%{http_code}' "$url$path")"
+    [[ "$actual" == "$expected" ]]
+    echo "PASS: $path returns $actual"
+}
+
+check_index / content/index.html
+check_index /docs content/docs/index.html
+check_index /docs/ content/docs/index.html
+check_index '/docs/?page=1' content/docs/index.html
+check_index /docs/nested/ content/docs/nested/index.htm
+check_index /docs/nested content/docs/nested/index.htm
+rm content/index.html
+check_index / content/index.htm
+check_status /empty/ 404
+check_status /missing 404
+check_status /hidden/ 404
+check_status /../content-sibling/ 403
