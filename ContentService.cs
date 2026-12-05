@@ -52,7 +52,7 @@ public static class ContentService
     {
         return Path.GetExtension(filePath).ToLowerInvariant() switch
         {
-            ".html" => "text/html",
+            ".html" or ".htm" => "text/html",
             ".md" => "text/markdown",
             ".css" => "text/css",
             ".js" => "application/javascript",
@@ -61,6 +61,17 @@ public static class ContentService
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".gif" => "image/gif",
+            ".svg" => "image/svg+xml",
+            ".webp" => "image/webp",
+            ".avif" => "image/avif",
+            ".ico" => "image/x-icon",
+            ".bmp" => "image/bmp",
+            ".woff" => "font/woff",
+            ".woff2" => "font/woff2",
+            ".ttf" => "font/ttf",
+            ".otf" => "font/otf",
+            ".wasm" => "application/wasm",
+            ".pdf" => "application/pdf",
             _ => "application/octet-stream"
         };
     }
