@@ -8,7 +8,7 @@ public static class ContentService
     {
         var response = new HttpResponseContext();
         var requestPath = request.Path;
-        var relativePath = requestPath == "/" ? "index.html" : requestPath.TrimStart('/');
+        var relativePath = requestPath.TrimStart('/');
         relativePath = relativePath.Replace('/', Path.DirectorySeparatorChar);
         var pathSegments = relativePath.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
         if (pathSegments.Any(segment => segment.Equals("hidden", StringComparison.OrdinalIgnoreCase)))
@@ -19,9 +19,19 @@ public static class ContentService
         var fullPath = Path.GetFullPath(Path.Combine(contentPath, relativePath));
         var contentRoot = Path.GetFullPath(contentPath);
 
-        if (!fullPath.StartsWith(contentRoot, StringComparison.Ordinal))
+        var pathFromRoot = Path.GetRelativePath(contentRoot, fullPath);
+        if (Path.IsPathRooted(pathFromRoot) || pathFromRoot == ".." ||
+            pathFromRoot.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
         {
             return ("HTTP/1.1 403 Forbidden", Encoding.UTF8.GetBytes("Forbidden"), "text/plain", response.SetCookieHeaders);
+        }
+
+        if (Directory.Exists(fullPath))
+        {
+            // Prefer index.html, with index.htm as the fallback.
+            // Use the normal HTML rendering pipeline for the selected file.
+            var htmlIndex = Path.Combine(fullPath, "index.html");
+            fullPath = File.Exists(htmlIndex) ? htmlIndex : Path.Combine(fullPath, "index.htm");
         }
 
         if (!File.Exists(fullPath))
@@ -52,7 +62,7 @@ public static class ContentService
     {
         return Path.GetExtension(filePath).ToLowerInvariant() switch
         {
-            ".html" => "text/html",
+            ".html" or ".htm" => "text/html",
             ".md" => "text/markdown",
             ".css" => "text/css",
             ".js" => "application/javascript",
@@ -61,6 +71,17 @@ public static class ContentService
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".gif" => "image/gif",
+            ".svg" => "image/svg+xml",
+            ".webp" => "image/webp",
+            ".avif" => "image/avif",
+            ".ico" => "image/x-icon",
+            ".bmp" => "image/bmp",
+            ".woff" => "font/woff",
+            ".woff2" => "font/woff2",
+            ".ttf" => "font/ttf",
+            ".otf" => "font/otf",
+            ".wasm" => "application/wasm",
+            ".pdf" => "application/pdf",
             _ => "application/octet-stream"
         };
     }

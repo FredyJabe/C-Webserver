@@ -148,7 +148,7 @@ Health check:
 
 ### Static files
 
-Serves files directly from `contentPath` with content-type mapping for common extensions.
+Serves files directly from `contentPath` with content-type mapping for common extensions. Directory requests (including `/` and nested folders) serve `index.html` if present, otherwise `index.htm`. If neither exists, the server returns `404 Not Found` without listing directory contents. Use a trailing slash in directory URLs when using page-relative assets and links.
 
 ### Markdown files
 
