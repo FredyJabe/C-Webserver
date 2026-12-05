@@ -9,7 +9,7 @@ A lightweight C# web server that serves static files, markdown pages, and server
 ## What It Can Do
 
 - Serve HTTP content from a configurable content directory
-- Optionally serve HTTPS using a local `.pfx` certificate
+- Optionally serve HTTPS using a local `.pfx` certificate or PEM certificate and private key, including certificate chains
 - Auto-redirect all HTTP traffic to HTTPS when HTTPS is enabled
 - Render markdown (`.md`) as HTML
 - Execute server-side C# in `<cs>...</cs>` blocks
@@ -45,6 +45,7 @@ https:
       certPath: ./certs/server.crt
       keyPath: ./certs/server.key
       keyPass: ""
+      chainPath: ""
 ```
 
 ### Config fields
@@ -59,6 +60,7 @@ https:
 - `https.certificate.pem.certPath`: PEM certificate path
 - `https.certificate.pem.keyPath`: PEM private key path
 - `https.certificate.pem.keyPass`: encrypted PEM key password (empty if key is unencrypted)
+- `https.certificate.pem.chainPath`: optional PEM file containing the issuing intermediate certificate(s). Leave empty when the intermediates are already included in `certPath`.
 
 ### Missing/invalid HTTPS cert behavior
 
@@ -67,6 +69,33 @@ If `https.enabled: true` but certificate config is invalid:
 - Server logs a warning
 - HTTPS is disabled automatically
 - HTTP continues running (no crash)
+
+## Public HTTPS certificates (PEM)
+
+For a CA-issued certificate, point `certPath` to the full chain (leaf certificate first, followed by issuing intermediate certificates), and `keyPath` to the matching **private** key:
+
+```yaml
+https:
+  enabled: true
+  port: 443
+  certificate:
+    pem:
+      usePem: true
+      certPath: ./certs/fullchain.pem
+      keyPath: ./certs/private.key.pem
+      keyPass: ""
+      chainPath: ""
+```
+
+Alternatively, use your leaf certificate for `certPath` and a separate PEM intermediate bundle for `chainPath`. A configured chain file must exist and contain certificates; otherwise startup fails rather than silently ignoring it. Existing single-certificate PEM configurations still work, and PFX bundles also retain their embedded chain certificates.
+
+Keep private keys outside the served content directory. Restart the server after renewing or replacing certificates.
+
+Verify the chain presented to clients with:
+
+```bash
+openssl s_client -connect example.com:443 -servername example.com -showcerts -verify_return_error </dev/null
+```
 
 ## Local HTTPS Certificate (Dev)
 
@@ -97,6 +126,7 @@ https:
       certPath: ./certs/server.crt
       keyPath: ./certs/server.key
       keyPass: ""
+      chainPath: ""
 ```
 
 ## Running

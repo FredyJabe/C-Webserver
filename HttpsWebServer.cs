@@ -2,14 +2,13 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
-public sealed class HttpsWebServer(int port, string contentPath, X509Certificate2 certificate)
+public sealed class HttpsWebServer(int port, string contentPath, SslStreamCertificateContext certificateContext)
 {
     private readonly int _port = port;
     private readonly string _contentPath = contentPath;
-    private readonly X509Certificate2 _certificate = certificate;
+    private readonly SslStreamCertificateContext _certificateContext = certificateContext;
 
     public async Task RunAsync()
     {
@@ -53,7 +52,7 @@ public sealed class HttpsWebServer(int port, string contentPath, X509Certificate
 
             await sslStream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
             {
-                ServerCertificate = _certificate,
+                ServerCertificateContext = _certificateContext,
                 EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
                 ClientCertificateRequired = false
             });

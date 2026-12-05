@@ -1,7 +1,7 @@
 public sealed record ServerConfig(int Port, string ContentPath, HttpsConfig Https);
 public sealed record HttpsConfig(bool Enabled, int Port, CertificateConfig Certificate);
 public sealed record CertificateConfig(string Path, string Password, PemCertificateConfig Pem);
-public sealed record PemCertificateConfig(bool UsePem, string CertPath, string KeyPath, string KeyPassword);
+public sealed record PemCertificateConfig(bool UsePem, string CertPath, string KeyPath, string KeyPassword, string ChainPath = "");
 
 public static class ConfigLoader
 {
@@ -51,15 +51,17 @@ public static class ConfigLoader
         var pemCertPath = ReadString(values, "https.certificate.pem.certPath") ?? string.Empty;
         var pemKeyPath = ReadString(values, "https.certificate.pem.keyPath") ?? string.Empty;
         var pemKeyPassword = ReadString(values, "https.certificate.pem.keyPass") ?? string.Empty;
+        var pemChainPath = ReadString(values, "https.certificate.pem.chainPath") ?? string.Empty;
 
         var certificate = new CertificateConfig(
-            Path.GetFullPath(certPath),
+            ResolveOptionalPath(certPath),
             certPassword,
             new PemCertificateConfig(
                 usePem,
-                Path.GetFullPath(pemCertPath),
-                Path.GetFullPath(pemKeyPath),
-                pemKeyPassword
+                ResolveOptionalPath(pemCertPath),
+                ResolveOptionalPath(pemKeyPath),
+                pemKeyPassword,
+                ResolveOptionalPath(pemChainPath)
             )
         );
 
@@ -105,6 +107,9 @@ public static class ConfigLoader
 
         return new HttpsConfig(true, port, certificate);
     }
+
+    private static string ResolveOptionalPath(string path) =>
+        string.IsNullOrWhiteSpace(path) ? string.Empty : Path.GetFullPath(path);
 
     private static Dictionary<string, string> ParseYamlLikeValues(string configPath)
     {
@@ -219,7 +224,8 @@ public static class ConfigLoader
             $"      usePem: false{newline}" +
             $"      certPath: ./certs/server.crt{newline}" +
             $"      keyPath: ./certs/server.key{newline}" +
-            $"      keyPass: \"\"{newline}";
+            $"      keyPass: \"\"{newline}" +
+            $"      chainPath: \"\"{newline}";
 
         File.WriteAllText(configPath, yaml);
         Console.WriteLine($"Created missing config file at: {Path.GetFullPath(configPath)}");
